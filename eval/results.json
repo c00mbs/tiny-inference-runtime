@@ -1,0 +1,116 @@
+{
+  "corpus": "synthetic bundled text (eval/corpus.txt)",
+  "model": "seeded random weights, untrained; mechanics only",
+  "config": {
+    "vocab_size": 416,
+    "d_model": 24,
+    "hidden": 48,
+    "max_len": 256,
+    "seed": 0,
+    "num_merges": 160,
+    "max_batch": 4,
+    "sampling": "greedy",
+    "top_k": 10,
+    "temperature": 1.0
+  },
+  "parameters": 30720,
+  "tokenizer": {
+    "merges": 160,
+    "vocab_size": 416,
+    "train_seconds": 0.313,
+    "corpus_bytes": 13463,
+    "corpus_tokens": 3142,
+    "bytes_per_token": 4.2849,
+    "held_out_roundtrip_exact": true,
+    "held_out_samples": 4
+  },
+  "quantization": {
+    "values": 30720,
+    "max_abs_error": 0.00698436,
+    "mean_abs_error": 0.00117243,
+    "cosine_similarity": 0.99998715,
+    "per_matrix": {
+      "embed": {
+        "max_abs_error": 0.00698436,
+        "mean_abs_error": 0.00211205,
+        "cosine_similarity": 0.99998718,
+        "values": 9984
+      },
+      "pos_embed": {
+        "max_abs_error": 0.0015539,
+        "mean_abs_error": 0.00043417,
+        "cosine_similarity": 0.99998614,
+        "values": 6144
+      },
+      "wq": {
+        "max_abs_error": 0.00231459,
+        "mean_abs_error": 0.00082309,
+        "cosine_similarity": 0.99998754,
+        "values": 576
+      },
+      "wk": {
+        "max_abs_error": 0.00280173,
+        "mean_abs_error": 0.00082904,
+        "cosine_similarity": 0.99998548,
+        "values": 576
+      },
+      "wv": {
+        "max_abs_error": 0.00281496,
+        "mean_abs_error": 0.00080989,
+        "cosine_similarity": 0.99998848,
+        "values": 576
+      },
+      "wo": {
+        "max_abs_error": 0.00233425,
+        "mean_abs_error": 0.00086469,
+        "cosine_similarity": 0.99998784,
+        "values": 576
+      },
+      "w1": {
+        "max_abs_error": 0.00270108,
+        "mean_abs_error": 0.00084192,
+        "cosine_similarity": 0.99998701,
+        "values": 1152
+      },
+      "w2": {
+        "max_abs_error": 0.00179632,
+        "mean_abs_error": 0.00067537,
+        "cosine_similarity": 0.9999843,
+        "values": 1152
+      },
+      "head": {
+        "max_abs_error": 0.00314281,
+        "mean_abs_error": 0.00086123,
+        "cosine_similarity": 0.99998725,
+        "values": 9984
+      }
+    }
+  },
+  "memory": {
+    "float32_bytes": 122880,
+    "int8_bytes": 35744,
+    "ratio_int8_over_float32": 0.2909,
+    "note": "theoretical serialized size (4 B/value vs 1 B/value + float32 scale per row), not Python object size"
+  },
+  "generation_throughput_cached": {
+    "tokens": 96,
+    "seconds": 0.1053,
+    "tokens_per_second": 911.86
+  },
+  "kv_cache_speedup": {
+    "tokens": 48,
+    "cached_seconds": 0.0504,
+    "uncached_seconds": 0.5631,
+    "speedup": 11.17,
+    "outputs_identical": true
+  },
+  "scheduler": {
+    "requests": 8,
+    "total_generated_tokens": 128,
+    "total_ticks": 32,
+    "wall_seconds": 0.1515,
+    "tokens_per_second": 844.9983,
+    "mean_wait_ticks": 6.0,
+    "mean_total_ticks": 22.0
+  }
+}

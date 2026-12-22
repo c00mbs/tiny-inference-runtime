@@ -1,0 +1,12 @@
+{
+  "vocab_size": 416,
+  "d_model": 24,
+  "hidden": 48,
+  "max_len": 256,
+  "seed": 0,
+  "num_merges": 160,
+  "max_batch": 4,
+  "sampling": "greedy",
+  "top_k": 10,
+  "temperature": 1.0
+}

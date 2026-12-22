@@ -1,0 +1,3 @@
+# Locked runtime dependency set: intentionally empty.
+# This project runs on the Python standard library alone (>=3.10),
+# so there is nothing to pin. Test runner: pytest>=7 (dev only).

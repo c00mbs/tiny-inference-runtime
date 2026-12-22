@@ -1,0 +1,2 @@
+# No runtime dependencies: Python standard library only (>=3.10).
+# Dev/test only: pytest (see pyproject [project.optional-dependencies]).
