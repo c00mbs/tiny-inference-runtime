@@ -149,6 +149,18 @@ Scheduler "batching" schedules and accounts for work on one thread;
 it does not parallelise arithmetic, so its tokens/s is lower than
 single-request generation (prompt prefill per request is included).
 
+## Quantization parity
+
+`parity.py` gates int8 against the float reference in output space, not
+just weight space: per-vector agreement (max/mean error, cosine, argmax,
+top-k overlap, softmax KL), float-vs-int8 matvec over basis + seeded
+Gaussian probes, and end-to-end model parity (logits + greedy-generation
+divergence step) with an explicit pass/fail verdict against caller-set
+tolerances. Measured on a seeded small model (vocab 64, d_model 16):
+head-matrix parity min cosine 0.99999, argmax agreement 1.0, compression
+3.2x; model parity worst logit error 0.028, argmax/top-5 agreement 1.0,
+greedy parity on all 3 probe prompts.
+
 ## Limits (read before believing anything)
 
 - **Synthetic templated corpus.** Held-out perplexity 2.48 measures

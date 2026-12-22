@@ -3,6 +3,9 @@
 All notable changes to tiny-inference-runtime are documented here.
 Format follows Keep a Changelog; versions follow Semantic Versioning.
 
+## Unreleased
+- Quantization parity harness (`parity.py`): vector/matrix/model float-vs-int8 agreement with tolerance verdicts and greedy-divergence detection.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

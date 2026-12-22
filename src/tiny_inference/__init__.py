@@ -9,6 +9,8 @@ from .train import (DEFAULT_TRAIN_CONFIG, Adam, PARAM_NAMES, evaluate,
                     forward_all, loss_and_gradients, split_lines,
                     train_model, train_on_corpus)
 from .checkpoint import load_checkpoint, quantized_copy, save_checkpoint
+from .parity import (greedy_divergence, matrix_parity, model_parity,
+                     probe_vectors, vector_parity)
 
 __version__ = "0.2.0"
 __all__ = ["BPETokenizer", "QuantizedMatrix", "quantize_matrix",
@@ -19,4 +21,6 @@ __all__ = ["BPETokenizer", "QuantizedMatrix", "quantize_matrix",
            "evaluate", "forward_all", "loss_and_gradients", "split_lines",
            "train_model", "train_on_corpus",
            "DEFAULT_TRAIN_CONFIG", "load_checkpoint", "quantized_copy",
-           "save_checkpoint", "__version__"]
+           "save_checkpoint", "greedy_divergence", "matrix_parity",
+           "model_parity", "probe_vectors", "vector_parity",
+           "__version__"]
