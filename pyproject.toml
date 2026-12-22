@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tiny-inference-runtime"
-version = "0.1.0"
-description = "A tiny inference runtime from scratch in pure Python: byte-level BPE, int8 per-channel quantization, KV-cache transformer block, sampling, batch scheduler."
+version = "0.2.0"
+description = "A tiny inference and training runtime from scratch in pure Python: byte-level BPE, full-backprop training, checkpoints, int8 per-channel quantization, KV-cache transformer block, sampling, batch scheduler."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

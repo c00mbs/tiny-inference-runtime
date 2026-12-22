@@ -1,6 +1,6 @@
 {
   "corpus": "synthetic bundled text (eval/corpus.txt)",
-  "model": "seeded random weights, untrained; mechanics only",
+  "model": "mechanics sections: seeded random untrained weights; training section: gradient-descent trained model (see 'training')",
   "config": {
     "vocab_size": 416,
     "d_model": 24,
@@ -17,7 +17,7 @@
   "tokenizer": {
     "merges": 160,
     "vocab_size": 416,
-    "train_seconds": 0.313,
+    "train_seconds": 0.321,
     "corpus_bytes": 13463,
     "corpus_tokens": 3142,
     "bytes_per_token": 4.2849,
@@ -94,14 +94,14 @@
   },
   "generation_throughput_cached": {
     "tokens": 96,
-    "seconds": 0.1053,
-    "tokens_per_second": 911.86
+    "seconds": 0.107,
+    "tokens_per_second": 897.57
   },
   "kv_cache_speedup": {
     "tokens": 48,
-    "cached_seconds": 0.0504,
-    "uncached_seconds": 0.5631,
-    "speedup": 11.17,
+    "cached_seconds": 0.0518,
+    "uncached_seconds": 0.5461,
+    "speedup": 10.54,
     "outputs_identical": true
   },
   "scheduler": {
@@ -109,8 +109,84 @@
     "total_generated_tokens": 128,
     "total_ticks": 32,
     "wall_seconds": 0.1515,
-    "tokens_per_second": 844.9983,
+    "tokens_per_second": 844.9065,
     "mean_wait_ticks": 6.0,
     "mean_total_ticks": 22.0
+  },
+  "training": {
+    "method": "full backprop (all parameters), Adam, grad clip 5.0, seeded minibatch shuffle; split before tokenizer training so held-out lines affect neither merges nor weights",
+    "config": {
+      "num_merges": 160,
+      "d_model": 16,
+      "hidden": 32,
+      "max_len": 64,
+      "seed": 0,
+      "epochs": 15,
+      "lr": 0.01,
+      "batch_size": 16,
+      "grad_clip": 5.0,
+      "held_out_every": 5,
+      "lr_schedule": "cosine"
+    },
+    "train_lines": 176,
+    "held_out_lines": 43,
+    "vocab_size": 416,
+    "parameters": 16384,
+    "train_seconds": 59.918,
+    "epoch1_train_loss": 5.402663,
+    "final_epoch_train_loss": 0.813882,
+    "before": {
+      "train": {
+        "loss": 6.25959,
+        "perplexity": 523.004432,
+        "accuracy": 0.00267,
+        "target_tokens": 2622
+      },
+      "held_out": {
+        "loss": 6.271947,
+        "perplexity": 529.507342,
+        "accuracy": 0.0,
+        "target_tokens": 624
+      }
+    },
+    "after": {
+      "train": {
+        "loss": 0.802321,
+        "perplexity": 2.230713,
+        "accuracy": 0.716247,
+        "target_tokens": 2622
+      },
+      "held_out": {
+        "loss": 0.90927,
+        "perplexity": 2.482511,
+        "accuracy": 0.668269,
+        "target_tokens": 624
+      }
+    },
+    "quantized_trained": {
+      "held_out": {
+        "loss": 0.910951,
+        "perplexity": 2.486686,
+        "accuracy": 0.666667,
+        "target_tokens": 624
+      },
+      "perplexity_delta": 0.004175,
+      "perplexity_delta_pct": 0.1682,
+      "theoretical_float32_bytes": 65536,
+      "theoretical_int8_bytes": 20416,
+      "note": "all weight matrices int8 per-row scales, dequantized; bias1 stays float"
+    },
+    "checkpoint": {
+      "float_json_bytes": 352563,
+      "quantized_json_bytes": 104096,
+      "float_reload_held_out_perplexity": 2.482511,
+      "float_reload_exact": true,
+      "quantized_reload_held_out_perplexity": 2.486686,
+      "note": "JSON checkpoint sizes; theoretical int8 size is 1 byte/value + float32 scale/row (see memory)"
+    },
+    "greedy_sample": {
+      "prompt": "the shelf ",
+      "generated_text": "loads the output during the daily count.latency "
+    }
   }
 }

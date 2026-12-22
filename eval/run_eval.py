@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
-"""Measured evaluation. Corpus is SYNTHETIC bundled text; model weights
-are seeded random (untrained). Numbers describe this runtime's
-mechanics (quantization error, throughput, memory, cache speedup,
-tokenizer behaviour), not language-model quality.
-Writes eval/results.json and prints a Markdown summary.
+"""Measured evaluation. Corpus is SYNTHETIC bundled text.
+
+Two parts: (1) inference mechanics on the seeded-random untrained
+model (quantization error, throughput, memory, cache speedup,
+tokenizer behaviour); (2) real gradient-descent training on a
+train/held-out line split (tokenizer trained on the train split
+only), held-out perplexity before/after, int8-quantized trained
+weights' perplexity delta, and checkpoint save/load exactness.
+Held-out perplexity on templated synthetic text shows the training
+machinery generalises across template combinations; it is not a
+natural-language quality claim.
+Writes eval/results.json and prints a summary.
 """
 import json
 import math
 import os
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -18,6 +26,9 @@ from tiny_inference.quantize import quantize_matrix, quantization_error  # noqa:
 from tiny_inference.sampling import greedy  # noqa: E402
 from tiny_inference.scheduler import BatchScheduler, Request  # noqa: E402
 from tiny_inference.tokenizer import BPETokenizer  # noqa: E402
+from tiny_inference.checkpoint import (load_checkpoint,  # noqa: E402
+                                       quantized_copy, save_checkpoint)
+from tiny_inference.train import evaluate, train_on_corpus  # noqa: E402
 
 HERE = os.path.dirname(__file__)
 
@@ -99,9 +110,95 @@ def run():
     scheduler = {k: (round(v, 4) if isinstance(v, float) else v)
                  for k, v in summary.items()}
 
+
+    # --- real training: split lines first, tokenizer on train split only
+    (trained, train_tok, report), training_s = timed(
+        lambda: train_on_corpus(corpus.splitlines()))
+    held_seqs = report["held_out_sequences"]
+    quant_model = quantized_copy(trained)
+    quant_held = evaluate(quant_model, held_seqs)
+    # checkpoint round-trip in a temp dir (artifacts not committed)
+    with tempfile.TemporaryDirectory() as tmp:
+        float_path = os.path.join(tmp, "checkpoint.json")
+        quant_path = os.path.join(tmp, "checkpoint.int8.json")
+        meta = {"config": report["config"]}
+        save_checkpoint(float_path, trained, train_tok, meta)
+        save_checkpoint(quant_path, trained, train_tok, meta, quantized=True)
+        reloaded, reloaded_tok, _ = load_checkpoint(float_path)
+        reloaded_quant, _, _ = load_checkpoint(quant_path)
+        checkpoint = {
+            "float_json_bytes": os.path.getsize(float_path),
+            "quantized_json_bytes": os.path.getsize(quant_path),
+            "float_reload_held_out_perplexity": round(
+                evaluate(reloaded, held_seqs)["perplexity"], 6),
+            "float_reload_exact": (
+                evaluate(reloaded, held_seqs)["perplexity"]
+                == report["after"]["held_out"]["perplexity"]
+                and reloaded_tok.merges == train_tok.merges),
+            "quantized_reload_held_out_perplexity": round(
+                evaluate(reloaded_quant, held_seqs)["perplexity"], 6),
+            "note": "JSON checkpoint sizes; theoretical int8 size is "
+                    "1 byte/value + float32 scale/row (see memory)",
+        }
+    # theoretical serialized sizes for the trained model's matrices
+    t_f32 = t_i8 = 0
+    for matrix in trained.weight_matrices().values():
+        q = quantize_matrix(matrix)
+        t_f32 += q.nbytes_float32
+        t_i8 += q.nbytes_int8
+    prompt_ids = train_tok.encode("the shelf ")
+    sample_ids = trained.generate(prompt_ids, 16, greedy, use_cache=True)
+    sample_text = b"".join(
+        train_tok.token_bytes(i) for i in sample_ids).decode(
+            "utf-8", errors="replace")
+
+    def _metrics(m):
+        return {"loss": round(m["loss"], 6),
+                "perplexity": round(m["perplexity"], 6),
+                "accuracy": round(m["accuracy"], 6),
+                "target_tokens": m["target_tokens"]}
+
+    after_held = report["after"]["held_out"]
+    training = {
+        "method": "full backprop (all parameters), Adam, grad clip 5.0, "
+                  "seeded minibatch shuffle; split before tokenizer "
+                  "training so held-out lines affect neither merges "
+                  "nor weights",
+        "config": report["config"],
+        "train_lines": report["train_lines"],
+        "held_out_lines": report["held_out_lines"],
+        "vocab_size": report["vocab_size"],
+        "parameters": report["parameters"],
+        "train_seconds": round(training_s, 3),
+        "epoch1_train_loss": round(report["history"][0]["train_loss"], 6),
+        "final_epoch_train_loss": round(
+            report["history"][-1]["train_loss"], 6),
+        "before": {"train": _metrics(report["before"]["train"]),
+                   "held_out": _metrics(report["before"]["held_out"])},
+        "after": {"train": _metrics(report["after"]["train"]),
+                  "held_out": _metrics(after_held)},
+        "quantized_trained": {
+            "held_out": _metrics(quant_held),
+            "perplexity_delta": round(
+                quant_held["perplexity"] - after_held["perplexity"], 6),
+            "perplexity_delta_pct": round(
+                100.0 * (quant_held["perplexity"] - after_held["perplexity"])
+                / after_held["perplexity"], 4),
+            "theoretical_float32_bytes": t_f32,
+            "theoretical_int8_bytes": t_i8,
+            "note": "all weight matrices int8 per-row scales, "
+                    "dequantized; bias1 stays float",
+        },
+        "checkpoint": checkpoint,
+        "greedy_sample": {"prompt": "the shelf ",
+                          "generated_text": sample_text},
+    }
+
     payload = {
         "corpus": "synthetic bundled text (eval/corpus.txt)",
-        "model": "seeded random weights, untrained; mechanics only",
+        "model": "mechanics sections: seeded random untrained weights; "
+                 "training section: gradient-descent trained model "
+                 "(see 'training')",
         "config": cfg,
         "parameters": model.parameter_count(),
         "tokenizer": {
@@ -118,6 +215,7 @@ def run():
         "generation_throughput_cached": throughput,
         "kv_cache_speedup": cache,
         "scheduler": scheduler,
+        "training": training,
     }
     out = os.path.join(HERE, "results.json")
     with open(out, "w", encoding="utf-8") as fh:
@@ -132,6 +230,24 @@ def run():
     print(f"kv-cache speedup: {cache['speedup']}x over {n} tokens (outputs identical)")
     print(f"scheduler: {scheduler['requests']} requests, {scheduler['total_generated_tokens']} tokens, "
           f"{scheduler['tokens_per_second']} tok/s, mean_wait_ticks={scheduler['mean_wait_ticks']}")
+    tr = training
+    print(f"training: {tr['train_lines']} train / {tr['held_out_lines']} "
+          f"held-out lines, vocab={tr['vocab_size']}, "
+          f"params={tr['parameters']}, {tr['config']['epochs']} epochs "
+          f"in {tr['train_seconds']}s")
+    print(f"held-out perplexity: before={tr['before']['held_out']['perplexity']} "
+          f"after={tr['after']['held_out']['perplexity']} "
+          f"(train after={tr['after']['train']['perplexity']}, "
+          f"held-out accuracy {tr['before']['held_out']['accuracy']} -> "
+          f"{tr['after']['held_out']['accuracy']})")
+    print(f"quantized trained held-out perplexity: "
+          f"{tr['quantized_trained']['held_out']['perplexity']} "
+          f"(delta {tr['quantized_trained']['perplexity_delta']}, "
+          f"{tr['quantized_trained']['perplexity_delta_pct']}%)")
+    print(f"checkpoint: float JSON {checkpoint['float_json_bytes']}B "
+          f"(reload exact={checkpoint['float_reload_exact']}), "
+          f"quantized JSON {checkpoint['quantized_json_bytes']}B")
+    print(f"greedy sample: 'the shelf ' -> {sample_text!r}")
     print(f"\nwrote {out}")
     return payload
 

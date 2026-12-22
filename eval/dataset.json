@@ -1,1 +1,8 @@
-{"description":"Template-generated English sentences (subject/verb/object/tail combinations) plus digit, punctuation and unicode lines. Written for tokenizer training and runtime measurement. Not scraped text, no personal data.","file":"eval/corpus.txt (identical copy bundled at src/tiny_inference/corpus.txt)","held_out_samples":"four strings in eval/run_eval.py, including unicode and unseen words, used only for round-trip checks","model_weights":"seeded random, untrained; generation quality is not evaluated and is meaningless by design","name":"synthetic-bundled-corpus-v1","synthetic":true}
+{
+  "description": "Template-generated English sentences (subject/verb/object/tail combinations) plus digit, punctuation and unicode lines. Written for tokenizer training and runtime measurement. Not scraped text, no personal data.",
+  "file": "eval/corpus.txt (identical copy bundled at src/tiny_inference/corpus.txt)",
+  "held_out_samples": "four strings in eval/run_eval.py for tokenizer round-trip; plus every 5th corpus line held out from tokenizer and weight training for perplexity",
+  "model_weights": "seeded random at init; eval also trains by gradient descent on the train split and measures held-out perplexity (see eval/results.json 'training')",
+  "name": "synthetic-bundled-corpus-v1",
+  "synthetic": true
+}

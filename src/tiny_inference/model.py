@@ -1,9 +1,10 @@
 """A small transformer-like block in pure Python, with a KV cache.
 
 One causal self-attention layer (single head) + MLP, residual
-connections, token + position embeddings, linear LM head. Weights are
-seeded random values: this is a runtime/systems exercise, NOT a trained
-language model, and its generations are meaningless by design.
+connections, token + position embeddings, linear LM head. Weights
+start as seeded random values; tiny_inference.train trains them by
+full backpropagation and tiny_inference.checkpoint saves/loads them.
+Untrained generations are meaningless by design.
 
 Two execution paths must agree:
   forward_full(ids)  - recomputes every position (reference)
